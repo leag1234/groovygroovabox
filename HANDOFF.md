@@ -401,7 +401,7 @@ I O            intro / outro
 
 ## 4. What exists, feature by feature
 
-- **39 patterns.** Nine African ones in 4/4 were added on 2026-11-21 at Gaël's
+- **40 patterns.** Nine African ones in 4/4 were added on 2026-11-21 at Gaël's
   request (Afrobeats, Highlife, Soukous, Makossa, Coupé-décalé, Amapiano,
   Gqom, Kuku, Kizomba): first versions on standard kits, not yet judged by
   ear; 12/8 rhythms were deliberately left out (no 12-step grid yet).
@@ -434,7 +434,10 @@ I O            intro / outro
   (room recording again, but drums only ~9 dB under): kick on every beat,
   rim on 3, offbeat hats opening on 2 and 4, straight. The kick-every-beat
   was told from the 40–150 Hz band before the bass comes in; the rim on 3
-  from a 450–900 Hz accent every fourth beat. Four were corrected because they did not match the thing they
+  from a 450–900 Hz accent every fourth beat.
+  Same day, Ragga Bounce (95) from a third excerpt (drums 14 dB under): kick
+  1, 2, +3; snare +2 and e of 4; rim after 1. Approximate. A second excerpt
+  sent between them was the same 133 steppers groove and was not added. Four were corrected because they did not match the thing they
   are named after: House had the pedal hat on the upbeats instead of the open
   hat; Bo Diddley's last kick was on step 14, neither son nor rumba clave, now
   12; Bossa's rim was on no clave at all, now the bossa clave 0/3/6/10/13;
