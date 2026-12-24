@@ -1691,6 +1691,7 @@
           <option value="trap">Trap</option>
           <option value="reggae">Reggae</option>
           <option value="dancehall">Dancehall</option>
+          <option value="raggasteppers">Ragga Steppers</option>
         </optgroup>
         <optgroup label="Latin / Afro-Cuban">
           <option value="son">Son Cubano</option>
@@ -3292,6 +3293,23 @@ const PATTERNS = {
       cowbell: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
     },
   },
+  raggasteppers: {
+    name: 'Ragga Steppers',
+    bpm: 133,
+    pattern: {
+      // Transcribed from an excerpt Gaël recorded (2026-12-24), reggae / ragamuffin.
+      // Steppers: the kick on every beat, one rim accent on 3 (the drop), hats
+      // on the offbeats opening on 2 and 4. Straight, no swing (measured).
+      kick:    ['normal', 0, 0, 0, 'normal', 0, 0, 0, 'normal', 0, 0, 0, 'normal', 0, 0, 0],
+      snare:   [0, 0, 0, 0, 0, 0, 0, 0, 'rim', 0, 0, 0, 0, 0, 0, 0],
+      clap:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      hh:      [0, 0, 'closed', 0, 'halfopen', 0, 'closed', 0, 0, 0, 'closed', 0, 'halfopen', 0, 'closed', 0],
+      ride:    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      tom:     [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      crash:   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      cowbell: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    },
+  },
   dancehall: {
     name: 'Dancehall',
     bpm: 96,
@@ -3621,7 +3639,7 @@ const STYLE_FEEL = {
   afrobeats: 'human', highlife: 'human', soukous: 'human', makossa: 'human',
   amapiano: 'human', kuku: 'human', kizomba: 'motown',
   tuareggallop: 'human', tuaregskip: 'human',
-  noiserock: 'human', psychpop: 'motown', drivingrock: 'human', phillydisco: 'disco',
+  noiserock: 'human', psychpop: 'motown', drivingrock: 'human', phillydisco: 'disco', raggasteppers: 'human',
 };
 
 const STYLE_SWING = {
@@ -4463,7 +4481,7 @@ const STYLE_HUES = {
   afrobeats: 110, highlife: 52, soukous: 316, makossa: 196, coupedecale: 290,
   amapiano: 176, gqom: 240, kuku: 20, kizomba: 344,
   tuareggallop: 226, tuaregskip: 262,
-  noiserock: 0, psychpop: 320, drivingrock: 214, phillydisco: 284,
+  noiserock: 0, psychpop: 320, drivingrock: 214, phillydisco: 284, raggasteppers: 136,
 };
 const SHADES = [56, 70, 44, 78, 38, 64];
 // Style of a take: stored since this version; for older takes, the pattern

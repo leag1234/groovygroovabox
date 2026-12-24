@@ -401,7 +401,7 @@ I O            intro / outro
 
 ## 4. What exists, feature by feature
 
-- **38 patterns.** Nine African ones in 4/4 were added on 2026-11-21 at Gaël's
+- **39 patterns.** Nine African ones in 4/4 were added on 2026-11-21 at Gaël's
   request (Afrobeats, Highlife, Soukous, Makossa, Coupé-décalé, Amapiano,
   Gqom, Kuku, Kizomba): first versions on standard kits, not yet judged by
   ear; 12/8 rhythms were deliberately left out (no 12-step grid yet).
@@ -429,7 +429,12 @@ I O            intro / outro
   floor plus +1 and +3, open hat on +2 and +4; the record speeds up 115 →
   126). The two Afrobeats sit together at the top of Africa as "Afrobeat 1
   (Fela)" and "Afrobeat 2 (Afrobeats)"; their keys `afrobeat` and `afrobeats`
-  did not change, so saved takes and songs still find them. Four were corrected because they did not match the thing they
+  did not change, so saved takes and songs still find them.
+  On 2026-12-24, Ragga Steppers (133) from an FR-14 excerpt Gaël recorded
+  (room recording again, but drums only ~9 dB under): kick on every beat,
+  rim on 3, offbeat hats opening on 2 and 4, straight. The kick-every-beat
+  was told from the 40–150 Hz band before the bass comes in; the rim on 3
+  from a 450–900 Hz accent every fourth beat. Four were corrected because they did not match the thing they
   are named after: House had the pedal hat on the upbeats instead of the open
   hat; Bo Diddley's last kick was on step 14, neither son nor rumba clave, now
   12; Bossa's rim was on no clave at all, now the bossa clave 0/3/6/10/13;
