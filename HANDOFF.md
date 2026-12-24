@@ -506,7 +506,8 @@ from the repo as `text/plain` — the raw link displays 10 MB of source instead 
 downloading. The release asset is served with `Content-Disposition: attachment`.
 
 ```
-v1.3.2 -> main @ 2026-11-22   latest (Driving Rock, Philly Disco; both Afrobeats in Africa)
+v1.3.3 -> main @ 2026-12-24   latest (Ragga Steppers)
+v1.3.2 -> 544a7fe             (Driving Rock, Philly Disco; both Afrobeats in Africa)
 v1.3.1 -> 437cc0d             (13 new patterns: Africa, Tuareg, Noise Rock, 60s Psych Pop)
 v1.3.0 -> 0c3d757             (groove, kits, Song view, audio tracks)
 v1.2.0 -> f725e95
@@ -522,7 +523,7 @@ latest release asset into `index.html`. The files there belong to gael:gael
 
 The token in `~/.ggb-release-token` was also used, at Gaël's request, as a
 one-shot git credential helper for `git push` (never written to the remote
-URL or the git config). It still works as of v1.3.2.
+URL or the git config). It still works as of v1.3.3.
 
 Publishing needs a fine-grained token (Contents: read and write, that repo
 only) that **Gaël creates**; there is no `gh` CLI and no stored credential. The
