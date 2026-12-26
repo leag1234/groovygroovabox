@@ -1787,6 +1787,20 @@
     border-radius: 10px; padding: 9px 12px 9px 16px; font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.5);
   }
   .toast[hidden] { display: none; }
+  .ui-dialog-back { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
+  .ui-dialog {
+    width: min(380px, calc(100vw - 32px)); background: #24252a; border: 1px solid var(--line-2); border-radius: 14px;
+    padding: 18px 18px 14px; box-shadow: 0 20px 50px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 10px;
+  }
+  .uid-title { font-size: 15px; font-weight: 600; }
+  .uid-text { font-size: 13px; color: var(--ink-dim); line-height: 1.45; }
+  .uid-input { font-size: 14px !important; padding: 8px 10px !important; }
+  .uid-input.invalid { border-color: var(--red) !important; }
+  .uid-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .uid-ok { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .uid-ok:hover { background: var(--accent-hi); border-color: var(--accent-hi); }
+  .uid-ok.danger { background: #c43c3c; border-color: #c43c3c; }
+  .uid-ok.danger:hover { background: var(--red); border-color: var(--red); }
   .toast button { background: none; border: none; color: var(--accent-hi); font-size: 13px; font-weight: 600; cursor: pointer; padding: 2px 4px; }
   .at-head { background: var(--bg-3); border-color: var(--line); border-radius: 6px 0 0 6px; }
   .at-name { background: var(--bg); border-color: var(--line-2); border-radius: 4px; }
@@ -4623,10 +4637,13 @@ function bindTakes() {
   if (delBtn) delBtn.addEventListener('click', () => {
     const id = sel.value;
     const entry = takesRead().find(t => t.id === id);
-    if (!entry || !window.confirm(`Delete the take "${entry.name}"?`)) return;
-    if (takeIsPlaying()) takeStopPlayback();
-    takesWrite(takesRead().filter(t => t.id !== id));
-    takesRefreshSelect();
+    if (!entry) return;
+    uiDialog({ title: 'Delete this take?', text: `"${entry.name}" will be removed.`, ok: 'Delete', danger: true }).then(ok => {
+      if (!ok) return;
+      if (takeIsPlaying()) takeStopPlayback();
+      takesWrite(takesRead().filter(t => t.id !== id));
+      takesRefreshSelect();
+    });
   });
 
   takesRefreshSelect();
@@ -5292,6 +5309,12 @@ function arrAction(act) {
     startPlaying();
     return;
   }
+  if (act === 'clear') {
+    if (!(song.sections[si].auto || []).length) return;
+    uiDialog({ title: 'Erase the pad moves?', text: 'The pad moves recorded on this section will be erased.', ok: 'Erase', danger: true })
+      .then(ok => { if (ok) arrEdit(s => { s.sections[si].auto = []; }); });
+    return;
+  }
   if (act === 'copy') { arr.clip = cloneSection(song.sections[si]); arrRenderInspector(); setPatternStatus('Section copied'); setTimeout(() => setPatternStatus(''), 1200); return; }
   arrEdit(s => {
     const secs = s.sections, sec = secs[si];
@@ -5301,7 +5324,6 @@ function arrAction(act) {
     if (act === 'right' && si < secs.length - 1) { [secs[si + 1], secs[si]] = [secs[si], secs[si + 1]]; arr.sel = si + 1; }
     if (act === 'dup') { secs.splice(si + 1, 0, cloneSection(sec)); arr.sel = si + 1; }
     if (act === 'paste' && arr.clip) { secs.splice(si + 1, 0, cloneSection(arr.clip)); arr.sel = si + 1; }
-    if (act === 'clear' && (sec.auto || []).length && window.confirm('Erase the pad moves recorded on this section?')) sec.auto = [];
     if (act === 'del') { secs.splice(si, 1); arr.sel = secs.length ? Math.min(si, secs.length - 1) : null; }
   });
 }
@@ -5367,33 +5389,38 @@ function bindArranger() {
   });
   document.getElementById('arr-new').addEventListener('click', e => {
     e.currentTarget.blur();
-    const name = window.prompt('Song name', `Song ${songsRead().length + 1}`);
-    if (!name) return;
-    const song = { id: uid('s'), name: name.trim().slice(0, 40), created: Date.now(),
-                   bpm: state.bpm, kit: state.kit, sections: [] };
-    songPut(song);
-    arr.songId = song.id; arr.sel = null; arr.startG = 0;
-    arrRender();
+    uiDialog({ title: 'New song', input: `Song ${songsRead().length + 1}`, ok: 'Create' }).then(name => {
+      if (!name) return;
+      const song = { id: uid('s'), name: name.slice(0, 40), created: Date.now(),
+                     bpm: state.bpm, kit: state.kit, sections: [] };
+      songPut(song);
+      arr.songId = song.id; arr.sel = null; arr.startG = 0;
+      arrRender();
+    });
   });
   document.getElementById('arr-rename').addEventListener('click', e => {
     e.currentTarget.blur();
     const song = songCurrent();
     if (!song) return;
-    const name = window.prompt('Rename song', song.name);
-    if (!name) return;
-    song.name = name.trim().slice(0, 40);
-    songPut(song);
-    arrRender();
+    uiDialog({ title: 'Rename song', input: song.name, ok: 'Rename' }).then(name => {
+      if (!name) return;
+      song.name = name.slice(0, 40);
+      songPut(song);
+      arrRender();
+    });
   });
   document.getElementById('arr-del').addEventListener('click', e => {
     e.currentTarget.blur();
     const song = songCurrent();
-    if (!song || !window.confirm(`Delete the song "${song.name}"? The takes it uses are kept; its recorded audio is deleted.`)) return;
-    if (state.playing) stopPlaying();
-    songAudio(song).clips.forEach(c => { idbDel(c.id).catch(() => {}); clipCache.delete(c.id); });
-    songsWrite(songsRead().filter(s => s.id !== song.id));
-    arr.songId = null; arr.sel = null;
-    arrRender();
+    if (!song) return;
+    uiDialog({ title: 'Delete this song?', text: `"${song.name}" will be deleted with its recorded audio. The takes it uses are kept.`, ok: 'Delete', danger: true }).then(ok => {
+      if (!ok) return;
+      if (state.playing) stopPlaying();
+      songAudio(song).clips.forEach(c => { idbDel(c.id).catch(() => {}); clipCache.delete(c.id); });
+      songsWrite(songsRead().filter(s => s.id !== song.id));
+      arr.songId = null; arr.sel = null;
+      arrRender();
+    });
   });
   const recBtn = document.getElementById('arr-rec');
   recBtn.classList.toggle('recording', arr.rec);
@@ -5538,14 +5565,17 @@ function bindArranger() {
   });
   insp.addEventListener('change', e => {
     if (e.target.id === 'arr-take') {
-      const id = e.target.value;
-      arrEdit(song => {
-        const sec = song.sections[arr.sel];
-        if (sec.takeId !== id && (sec.auto || []).length &&
-            !window.confirm('This section has pad moves recorded on the old take. Keep them on the new one?')) sec.auto = [];
+      const id = e.target.value, si = arr.sel;
+      const cur = songCurrent(), sec0 = cur && cur.sections[si];
+      const apply = keep => arrEdit(song => {
+        const sec = song.sections[si];
+        if (!keep) sec.auto = [];
         sec.takeId = id;
       });
       e.target.blur();
+      if (sec0 && sec0.takeId !== id && (sec0.auto || []).length) {
+        uiDialog({ title: 'Keep the pad moves?', text: 'This section has pad moves recorded on the old take. Keep them on the new one?', ok: 'Keep them', cancel: 'Erase them' }).then(apply);
+      } else apply(true);
     }
     if (e.target.id === 'arr-label') {
       const label = e.target.value.trim().slice(0, 24);
@@ -5669,7 +5699,7 @@ function bindArranger() {
 async function atDeleteClip(id) {
   const song = songCurrent();
   if (!song) return;
-  if (!window.confirm('Delete this recorded take? It cannot be undone.')) return;
+  if (!await uiDialog({ title: 'Delete this recording?', text: 'This audio take will be deleted. It cannot be undone.', ok: 'Delete', danger: true })) return;
   if (state.playing) stopPlaying();
   const a = songAudio(song);
   a.clips = a.clips.filter(c => c.id !== id);
@@ -6382,12 +6412,68 @@ function bindBank() {
     const id = sel.value;
     if (!id) return;
     const entry = bankRead().find(e => e.id === id);
-    if (!entry || !window.confirm(`Delete "${entry.name}" from the bank?`)) return;
-    bankWrite(bankRead().filter(e => e.id !== id));
-    bankRefreshSelect();
+    if (!entry) return;
+    uiDialog({ title: 'Delete this setup?', text: `"${entry.name}" will be removed from your saved setups.`, ok: 'Delete', danger: true }).then(ok => {
+      if (!ok) return;
+      bankWrite(bankRead().filter(e => e.id !== id));
+      bankRefreshSelect();
+    });
   });
 
   bankRefreshSelect();
+}
+
+// ============================================================
+// IN-PAGE DIALOGS — replace the browser's prompt() and confirm()
+// ============================================================
+// uiDialog({ title, text, input, ok, cancel, danger }) resolves to the typed
+// text (or null) when `input` is given, otherwise to true / false. Keys typed
+// while it is open never reach the pads or the transport.
+function uiDialog(o) {
+  return new Promise(resolve => {
+    const hasInput = o.input != null;
+    const prevFocus = document.activeElement;
+    const back = document.createElement('div');
+    back.className = 'ui-dialog-back';
+    back.innerHTML = `<div class="ui-dialog" role="dialog" aria-modal="true">
+      <div class="uid-title"></div><div class="uid-text"></div>
+      ${hasInput ? '<input type="text" class="uid-input" maxlength="40" spellcheck="false">' : ''}
+      <div class="uid-actions"><button type="button" class="btn uid-cancel"></button><button type="button" class="btn uid-ok"></button></div></div>`;
+    back.querySelector('.uid-title').textContent = o.title || '';
+    const txt = back.querySelector('.uid-text');
+    if (o.text) txt.textContent = o.text; else txt.remove();
+    const okBtn = back.querySelector('.uid-ok'), cancelBtn = back.querySelector('.uid-cancel');
+    okBtn.textContent = o.ok || 'OK';
+    cancelBtn.textContent = o.cancel || 'Cancel';
+    if (o.danger) okBtn.classList.add('danger');
+    const inp = back.querySelector('.uid-input');
+    if (inp) inp.value = o.input;
+    const done = v => {
+      document.removeEventListener('keydown', onKey, true);
+      back.remove();
+      if (prevFocus && prevFocus.focus && prevFocus !== document.body) prevFocus.focus({ preventScroll: true });
+      resolve(v);
+    };
+    const accept = () => {
+      if (!hasInput) return done(true);
+      const v = inp.value.trim();
+      if (!v) { inp.focus(); inp.classList.add('invalid'); return; }
+      done(v);
+    };
+    const refuse = () => done(hasInput ? null : false);
+    const onKey = e => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); refuse(); return; }
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (document.activeElement === cancelBtn) refuse(); else accept(); return; }
+      if (e.key !== 'Tab' && e.target !== inp) e.stopPropagation();
+      if (e.target === inp) { e.stopPropagation(); inp.classList.remove('invalid'); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    okBtn.addEventListener('click', accept);
+    cancelBtn.addEventListener('click', refuse);
+    back.addEventListener('pointerdown', e => { if (e.target === back) refuse(); });
+    document.body.appendChild(back);
+    if (inp) { inp.focus(); inp.select(); } else okBtn.focus();
+  });
 }
 
 function setPatternStatus(text) {
@@ -10095,10 +10181,12 @@ function bindMidiUI() {
   document.getElementById('midi-refresh').addEventListener('click', refreshMidiDevices);
   document.getElementById('midi-clear-all').addEventListener('click', () => {
     if (Object.keys(midi.mappings).length === 0) return;
-    if (!confirm('Clear all MIDI mappings? This cannot be undone.')) return;
-    midi.mappings = {};
-    saveMappings();
-    renderMidiMappings();
+    uiDialog({ title: 'Clear all MIDI mappings?', text: 'Every learned control will be forgotten. This cannot be undone.', ok: 'Clear all', danger: true }).then(ok => {
+      if (!ok) return;
+      midi.mappings = {};
+      saveMappings();
+      renderMidiMappings();
+    });
   });
 }
 
