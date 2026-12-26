@@ -401,6 +401,27 @@ I O            intro / outro
 
 ## 4. What exists, feature by feature
 
+- **V2 interface (branch `ui-redesign`, 2026-12-26).** Chosen by Gaël from the
+  mockups in `design/ui-directions.html` (variant "H2"): the Studio palette
+  (neutral greys, one blue accent, sans-serif, no text under 11 px) with an
+  LCD and segment faders from the "Instrument" direction. One screen, no
+  vertical scroll on desktop: header (Play, LCD, faders), then three columns —
+  pattern library with search, setups and takes on the left; grid and live
+  pads in the centre; track / Groove / Mix / Setup panel on the right. The
+  grid rows shrink (down to 18 px) so the pads always stay visible. Gaël asked
+  explicitly for that constraint and for faders rather than round knobs
+  (knobs are hard to set by finger or mouse).
+  How it is built: the original controls keep their ids and stay the source of
+  truth. The faders drive the original range inputs (`bpm-slider`, `swing`,
+  `feel-intensity`, `humanize`, `chaos`, `master-vol`) by setting `.value` and
+  dispatching `input`; the LCD and the library read state every frame. Old
+  sliders and the old display live in a hidden `.legacy-controls` block.
+  Everything new is in the "V2 UI" CSS block at the end of `<style>` and the
+  "V2 UI LAYER" script at the end of `<body>`. Per-step articulations: right-
+  click (long-press on touch) a step. Phones: steps 1–8 / 9–16 pager in
+  portrait, the full grid in landscape; below 1100 px the right panel opens
+  from the "Panel" button.
+
 - **40 patterns.** Nine African ones in 4/4 were added on 2026-11-21 at Gaël's
   request (Afrobeats, Highlife, Soukous, Makossa, Coupé-décalé, Amapiano,
   Gqom, Kuku, Kizomba): first versions on standard kits, not yet judged by

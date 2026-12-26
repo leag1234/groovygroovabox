@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GroovyGroova — directions UI</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9e7e3; color: #222; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header.doc { padding: 32px 40px 8px; }
+  header.doc h1 { margin: 0 0 4px; font-size: 26px; font-weight: 600; }
+  header.doc p { margin: 0; color: #666; max-width: 780px; }
+  nav.doc { position: sticky; top: 0; z-index: 5; background: #e9e7e3ee; padding: 10px 40px; display: flex; gap: 8px; border-bottom: 1px solid #d6d3ce; }
+  nav.doc a { text-decoration: none; color: #333; padding: 6px 14px; border-radius: 20px; background: #fff; font-size: 14px; }
+  section.dir { padding: 28px 40px 12px; }
+  section.dir > h2 { margin: 0; font-size: 22px; font-weight: 600; }
+  section.dir > p.pitch { margin: 2px 0 18px; color: #555; max-width: 820px; }
+  .screen { margin: 0 0 30px; }
+  .screen h3 { margin: 0 0 8px; font-size: 14px; font-weight: 500; color: #555; }
+  .frame { border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px #0002; }
+  .pair { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+  .phone { width: 360px; border-radius: 34px; padding: 10px; background: #111; box-shadow: 0 10px 30px #0003; }
+  .phone > .scr { border-radius: 26px; overflow: hidden; height: 720px; }
+  .tablet { width: 1060px; border-radius: 26px; padding: 14px; background: #111; box-shadow: 0 10px 30px #0003; }
+  .tablet > .scr { border-radius: 14px; overflow: hidden; }
+  .notes { max-width: 300px; font-size: 14px; color: #555; }
+  .notes li { margin-bottom: 6px; }
+  .g16 { display: grid; grid-template-columns: repeat(16, 1fr); gap: 4px; }
+  .cell { aspect-ratio: 1; border-radius: 4px; position: relative; }
+  .trk { display: grid; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .mono { font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* A — Studio */
+  .A { background: #1b1c1f; color: #e8e8ea; font-family: system-ui, -apple-system, sans-serif; font-size: 13px; }
+  .A .bar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid #2c2d31; }
+  .A .btn { border: 1px solid #3a3b40; border-radius: 6px; padding: 5px 11px; color: #e8e8ea; background: transparent; display: inline-flex; align-items: center; gap: 6px; }
+  .A .btn.pri { background: #e8e8ea; color: #1b1c1f; border-color: #e8e8ea; }
+  .A .btn.acc { background: #3b6fe0; border-color: #3b6fe0; color: #fff; }
+  .A .field { background: #141518; border-radius: 6px; padding: 5px 10px; }
+  .A .mut { color: #9a9ba1; }
+  .A .seg { display: inline-flex; border: 1px solid #3a3b40; border-radius: 6px; overflow: hidden; }
+  .A .seg span { padding: 5px 12px; color: #9a9ba1; }
+  .A .seg span.on { background: #2f3036; color: #e8e8ea; }
+  .A .side { border-right: 1px solid #2c2d31; padding: 12px; }
+  .A .insp { border-left: 1px solid #2c2d31; padding: 12px 14px; }
+  .A .hd { font-size: 11px; color: #9a9ba1; text-transform: uppercase; letter-spacing: .06em; margin: 12px 0 6px; }
+  .A .hd:first-child { margin-top: 0; }
+  .A .li { padding: 4px 8px; border-radius: 5px; color: #c4c5ca; }
+  .A .li.on { background: #2a3a5c; color: #fff; }
+  .A .sl { height: 4px; background: #34353a; border-radius: 2px; position: relative; margin: 10px 0 4px; }
+  .A .sl i { position: absolute; left: 0; top: 0; bottom: 0; background: #3b6fe0; border-radius: 2px; }
+  .A .kv { display: flex; justify-content: space-between; }
+  .A .chip { display: inline-block; border: 1px solid #3a3b40; border-radius: 12px; padding: 2px 9px; margin: 0 4px 4px 0; color: #c4c5ca; }
+  .A .chip.on { border-color: #3b6fe0; color: #fff; background: #3b6fe022; }
+
+  .H .lcd { border-radius: 8px; padding: 9px 14px; line-height: 1.5; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 12px; min-width: 300px; }
+  .H .lcd .big { font-size: 20px; }
+  .H .lcd.dark { background: #0f1724; color: #8fb4ff; box-shadow: inset 0 0 0 1px #24324a; }
+  .H .lcd.ice { background: #c3d0e4; color: #14223a; box-shadow: inset 0 2px 6px #0003; }
+  .H .fd { display: grid; grid-template-columns: 46px 1fr 34px; align-items: center; gap: 6px; font-size: 11px; color: #9a9ba1; font-family: ui-monospace, Menlo, monospace; }
+  .H .fd .seg12 { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; height: 16px; cursor: ew-resize; }
+  .H .fd .seg12 i { border-radius: 2px; background: #2d2e33; }
+  .H .fd .seg12 i.on { background: var(--c, #3b6fe0); }
+  .H .fd b { font-weight: 400; color: #e8e8ea; text-align: right; }
+  .H .knobs { display: flex; gap: 16px; background: #222327; border-radius: 10px; padding: 8px 14px; }
+  .H .kn { text-align: center; font-size: 11px; color: #9a9ba1; font-family: ui-monospace, Menlo, monospace; }
+  .H .kn .k { width: 38px; height: 38px; border-radius: 50%; background: #141518; border: 2px solid #3a3b40; margin: 0 auto 4px; position: relative; }
+  .H .kn .k::after { content: ""; position: absolute; left: 50%; top: 3px; width: 3px; height: 11px; margin-left: -1.5px; background: var(--ind, #e8e8ea); border-radius: 2px; transform-origin: 50% 14px; transform: rotate(var(--r, 0deg)); }
+  /* B — Instrument */
+  .B { background: #2a2622; color: #efe6d8; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-size: 12px; padding: 18px; }
+  .B .panel { background: #332e29; border-radius: 10px; padding: 14px; }
+  .B .lcd { background: #9fb08a; color: #1f2a17; border-radius: 6px; padding: 10px 14px; box-shadow: inset 0 2px 6px #0004; line-height: 1.55; font-size: 13px; }
+  .B .knob { text-align: center; color: #bfb3a1; font-size: 11px; }
+  .B .knob .k { width: 46px; height: 46px; border-radius: 50%; background: #1e1b18; border: 3px solid #5a5148; margin: 0 auto 6px; position: relative; }
+  .B .knob .k::after { content: ""; position: absolute; left: 50%; top: 4px; width: 3px; height: 13px; margin-left: -1.5px; background: #efe6d8; border-radius: 2px; transform-origin: 50% 16px; transform: rotate(var(--r, 0deg)); }
+  .B .hw { background: #3e3832; border-radius: 6px; padding: 9px 14px; color: #efe6d8; text-align: center; box-shadow: 0 3px 0 #1d1a17; }
+  .B .hw.red { background: #d9542b; color: #2b0f05; }
+  .B .hw.amb { background: #e8b04a; color: #3a2605; }
+  .B .hw.sm { padding: 6px 10px; font-size: 11px; }
+  .B .led { width: 8px; height: 8px; border-radius: 50%; background: #4a423a; display: inline-block; }
+  .B .led.on { background: #ff6a3d; box-shadow: 0 0 6px #ff6a3d; }
+  .B .lab { color: #bfb3a1; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+
+  /* C — Scène */
+  .C { background: #0f1115; color: #f1f2f4; font-family: system-ui, -apple-system, sans-serif; font-size: 14px; }
+  .C .mut { color: #8b919c; }
+  .C .play { border-radius: 50%; background: #3ddc97; color: #06301f; display: flex; align-items: center; justify-content: center; }
+  .C .pad { border-radius: 14px; padding: 18px 12px; text-align: center; font-weight: 500; position: relative; }
+  .C .pad small { display: block; font-weight: 400; opacity: .65; font-size: 12px; margin-top: 2px; }
+  .C .pad.armed { outline: 3px solid #f1f2f4; outline-offset: -3px; }
+  .C .pill { border-radius: 20px; padding: 6px 14px; background: #1b1f26; color: #c9cdd4; display: inline-block; }
+  .C .pill.on { background: #f1f2f4; color: #0f1115; }
+  .C .card { background: #171a20; border-radius: 14px; padding: 14px; }
+  .land { width: 760px; border-radius: 34px; padding: 10px; background: #111; box-shadow: 0 10px 30px #0003; }
+  .land > .scr { border-radius: 26px; overflow: hidden; height: 350px; }
+  .phones { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  .phones figure { margin: 0; }
+  .phones figcaption { font-size: 13px; color: #555; max-width: 340px; margin-top: 10px; }
+  .phones figcaption b { color: #222; font-weight: 500; }
+</style>
+</head>
+<body>
+
+<header class="doc">
+  <h1>GroovyGroova — trois directions UI</h1>
+  <p>Maquettes statiques, non fonctionnelles, pour choisir une direction. Chaque direction montre l'écran principal (Live), un écran secondaire et la version mobile. Les données (pattern Rock à 110 BPM, kits, takes) sont celles de l'app actuelle.</p>
+</header>
+<nav class="doc"><a href="#H">A + B · Hybride</a><a href="#A">A · Studio</a><a href="#B">B · Instrument</a><a href="#C">C · Scène</a><a href="#T">Téléphone</a></nav>
+
+
+<!-- ============ H ============ -->
+<section class="dir" id="H">
+  <h2>A + B · Hybride</h2>
+  <p class="pitch">La structure et les couleurs de Studio (A), avec l'écran et les potards d'Instrument (B) en en-tête. L'écran regroupe tout l'état en un seul endroit (pattern, kit, tempo, position, feel, swing) : ça remplace l'afficheur actuel et le BPM affiché deux fois. Les potards remplacent les curseurs Tempo, Swing, Feel, Chaos et Volume. Deux teintes d'écran sont proposées.</p>
+  <div class="screen"><h3>H1 · Écran sombre + potards</h3><div class="frame A H" id="H1"></div>
+    <p class="notes" style="max-width:820px;margin:8px 0 0">Des potards ronds sont difficiles à régler au doigt comme à la souris. S'ils restent, on ne les tourne pas en cercle : on glisse verticalement sur une grande zone autour du potard. La molette marche aussi, un double-clic remet la valeur par défaut, et un clic sur la valeur permet de la taper.</p></div>
+  <div class="screen"><h3>H2 · Écran clair + faders à segments (recommandé)</h3><div class="frame A H" id="H2"></div>
+    <p class="notes" style="max-width:820px;margin:8px 0 0">Même esprit matériel, mais des barres horizontales à segments : on tape directement sur la valeur voulue ou on glisse. La zone de prise est large, la valeur se lit d'un coup d'œil, et ça marche aussi bien au doigt qu'à la souris. Les teintes d'écran (sombre / clair) sont interchangeables avec H1.</p></div>
+  <div class="screen"><h3>H3 · Téléphone : écran + faders, en compact</h3>
+    <div class="pair">
+      <div class="phone"><div class="scr A H" id="H3"></div></div>
+      <ul class="notes">
+        <li>L'écran tient sur 2 lignes, et les faders à segments s'empilent pleine largeur dessous : faciles à régler au pouce.</li>
+        <li>Un double tap remet la valeur par défaut.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ A ============ -->
+<section class="dir" id="A">
+  <h2>A · Studio</h2>
+  <p class="pitch">Un logiciel de production sobre : gris neutres, une seule couleur d'accent (bleu), texte en sans-serif lisible, la grille au centre. La bibliothèque est à gauche et l'inspecteur contextuel à droite : il montre la piste ou le pas sélectionné, ce qui remplace les boutons d'articulation cryptiques.</p>
+
+  <div class="screen"><h3>A1 · Live, desktop</h3>
+    <div class="frame A" id="A1"></div>
+  </div>
+
+  <div class="screen"><h3>A2 · Song, arrangement</h3>
+    <div class="frame A" id="A2"></div>
+  </div>
+
+  <div class="screen"><h3>A3 · Mobile</h3>
+    <div class="pair">
+      <div class="phone"><div class="scr A" id="A3"></div></div>
+      <ul class="notes">
+        <li>La grille passe en 2 pages de 8 pas (1–8 / 9–16), avec un sélecteur en haut. Les 16 pas restent accessibles sans défilement horizontal.</li>
+        <li>La bibliothèque et l'inspecteur deviennent des tiroirs (bottom sheets).</li>
+        <li>Le transport reste fixé en bas, à portée du pouce.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ B ============ -->
+<section class="dir" id="B">
+  <h2>B · Instrument</h2>
+  <p class="pitch">L'app se présente comme une boîte à rythmes physique : écran LCD, potards, une rangée de pads, des LED. Chaque piste a sa couleur. On édite une piste à la fois, comme sur une vraie machine, ce qui allège énormément l'écran. Une vue « toutes pistes » reste disponible.</p>
+
+  <div class="screen"><h3>B1 · Façade principale</h3>
+    <div class="frame B" id="B1"></div>
+  </div>
+
+  <div class="screen"><h3>B2 · Page Mixer / Kit</h3>
+    <div class="frame B" id="B2"></div>
+  </div>
+
+  <div class="screen"><h3>B3 · Mobile</h3>
+    <div class="pair">
+      <div class="phone"><div class="scr B" id="B3" style="padding:14px"></div></div>
+      <ul class="notes">
+        <li>Les 16 pas sont affichés sur une grille de 4×4 pads, comme sur une machine à pads. Elle tient sur un téléphone sans défilement.</li>
+        <li>Les pistes se choisissent dans une rangée de boutons colorés.</li>
+        <li>L'écran LCD reste l'unique zone de texte.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ C ============ -->
+<section class="dir" id="C">
+  <h2>C · Scène</h2>
+  <p class="pitch">Pensé pour jouer en direct avec un groupe ou un instrument : tactile d'abord, gros contrôles, lisible à 1,5 m. La grille est réduite à un aperçu. Les variations, fills et transitions deviennent de gros pads, et ils se déclenchent à la mesure suivante.</p>
+
+  <div class="screen"><h3>C1 · Performance, tablette</h3>
+    <div class="tablet"><div class="scr C" id="C1"></div></div>
+  </div>
+
+  <div class="screen"><h3>C2 · Setlist</h3>
+    <div class="frame C" id="C2"></div>
+  </div>
+
+  <div class="screen"><h3>C3 · Téléphone</h3>
+    <div class="pair">
+      <div class="phone"><div class="scr C" id="C3"></div></div>
+      <ul class="notes">
+        <li>Il y a juste ce qu'il faut pour jouer : Play, tempo, pads et prochain morceau.</li>
+        <li>L'édition de la grille passe par un bouton « Éditer », qui ouvre la vue Studio (A3).</li>
+        <li>On peut combiner A et C : Studio pour composer, Scène pour jouer.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+
+<!-- ============ T ============ -->
+<section class="dir" id="T">
+  <h2>Téléphone</h2>
+  <p class="pitch">Sur le téléphone, on joue en portrait et on édite en paysage. Le style reprend la direction Scène, et l'édition reprend la grille de Studio. Pas de raccourcis clavier : tout passe par des taps, des appuis longs et des tiroirs.</p>
+  <div class="phones">
+    <figure><div class="phone"><div class="scr C" id="T1"></div></div>
+      <figcaption><b>T1 · Jouer (portrait).</b> Écran par défaut. Play et tempo sont accessibles au pouce, les pads déclenchent fills et variations à la mesure suivante. Un bandeau signale que l'écran reste allumé.</figcaption></figure>
+    <figure><div class="phone"><div class="scr C" id="T2"></div></div>
+      <figcaption><b>T2 · Choisir un pattern.</b> Un tiroir qui monte du bas, avec recherche et genres en pastilles. Le pattern démarre à la mesure suivante sans couper la lecture.</figcaption></figure>
+    <figure><div class="phone"><div class="scr C" id="T3"></div></div>
+      <figcaption><b>T3 · Éditer une piste (portrait).</b> Les 16 pas en 4×4 pads de 70 px. Un tap pose ou enlève un coup, un appui long ouvre les articulations (ici Ghost sur le pas 15).</figcaption></figure>
+  </div>
+  <div class="phones" style="margin-top:28px">
+    <figure><div class="land"><div class="scr C" id="T4"></div></div>
+      <figcaption style="max-width:740px"><b>T4 · Éditer toute la grille (paysage).</b> On tourne le téléphone et la grille complète apparaît : 8 pistes × 16 pas, cases d'environ 38 px, temps marqués. Le transport tient dans une colonne à droite.</figcaption></figure>
+  </div>
+  <div class="phones" style="margin-top:28px">
+    <figure><div class="phone"><div class="scr C" id="T5"></div></div>
+      <figcaption><b>T5 · Premier lancement.</b> Il propose d'installer l'app sur l'écran d'accueil (plein écran, hors ligne) et de ne télécharger qu'un kit au départ (environ 1,5 Mo au lieu de 10,8 Mo). Il prévient aussi pour le bouton silencieux.</figcaption></figure>
+    <figure><div class="phone"><div class="scr C" id="T6"></div></div>
+      <figcaption><b>T6 · Réglages rapides.</b> Kit, feel, swing et calibration de latence, avec la détection des écouteurs Bluetooth.</figcaption></figure>
+  </div>
+</section>
+
+<script>
+const TR = ['Kick','Snare','Clap','Hi-hat','Ride','Tom','Crash','Cowbell'];
+const P = {
+  Kick:    {0:'n',6:'n',8:'n'},
+  Snare:   {4:'n',12:'n',14:'g'},
+  Clap:    {},
+  'Hi-hat':{0:'c',2:'c',4:'c',6:'c',8:'c',10:'c',12:'c',14:'o'},
+  Ride:    {}, Tom: {}, Crash: {0:'n'}, Cowbell: {}
+};
+const $ = id => document.getElementById(id);
+const steps = (fn) => Array.from({length:16}, (_, s) => fn(s)).join('');
+
+/* ---------- A1 ---------- */
+function aGrid(play=5, sel=['Snare',12]) {
+  const head = `<div class="trk" style="grid-template-columns:92px 1fr 70px"><span></span><div class="g16">${steps(s=>`<div class="mut num" style="font-size:11px;text-align:center;${s%4==0?'color:#e8e8ea':''}">${s%4==0? (s/4+1) : '·'}</div>`)}</div><span class="mut" style="font-size:11px">Vol</span></div>`;
+  return head + TR.map(t => `<div class="trk" style="grid-template-columns:92px 1fr 70px">
+    <span style="display:flex;justify-content:space-between;align-items:center;${t===sel[0]?'color:#fff':'color:#c4c5ca'}">${t}<span class="mut" style="font-size:11px;border:1px solid #3a3b40;border-radius:4px;padding:0 4px">M</span></span>
+    <div class="g16">${steps(s => {
+      const v = P[t][s]; const beat = Math.floor(s/4)%2;
+      let bg = beat ? '#2d2e33' : '#26272b';
+      if (v === 'n' || v === 'c') bg = '#3b6fe0';
+      if (v === 'g') bg = '#3b6fe066';
+      if (v === 'o') bg = '#7da2f0';
+      const isSel = t===sel[0] && s===sel[1];
+      const ph = s===play ? 'box-shadow:inset 0 0 0 1px #e8e8ea88;' : '';
+      return `<div class="cell" style="background:${bg};${ph}${isSel?'outline:2px solid #fff;outline-offset:1px;':''}"></div>`;
+    })}</div>
+    <div class="sl" style="margin:0"><i style="width:${[80,75,70,72,70,55,40,45][TR.indexOf(t)]}%"></i></div>
+  </div>`).join('');
+}
+$('A1').innerHTML = `
+  <div class="bar">
+    <span style="font-weight:600;font-size:14px;letter-spacing:.01em">GroovyGroova</span>
+    <span style="display:flex;gap:6px;margin-left:10px"><span class="btn pri">▶</span><span class="btn">■</span><span class="btn" style="color:#ff5b5b">●</span></span>
+    <span class="field num" style="font-size:15px">110<span class="mut" style="font-size:11px"> BPM</span></span>
+    <span class="mut">Swing <span style="color:#e8e8ea">50 %</span></span>
+    <span class="field num mono" style="color:#9a9ba1">1 · 2 · 06</span>
+    <span class="mut">Kit <span style="color:#e8e8ea">Acoustic ▾</span></span>
+    <span style="margin-left:auto" class="seg"><span class="on">Live</span><span>Song</span></span>
+    <span class="btn">Export ▾</span><span class="btn" style="border:none">⚙</span>
+  </div>
+  <div style="display:grid;grid-template-columns:190px 1fr 230px;min-height:470px">
+    <div class="side">
+      <div style="background:#141518;border-radius:6px;padding:6px 9px;color:#9a9ba1;margin-bottom:10px">⌕ Search patterns</div>
+      <div class="hd">Rock / Pop</div>
+      <div class="li on">Rock</div><div class="li">Driving Rock</div><div class="li">Noise Rock</div><div class="li">60s Psych Pop</div>
+      <div class="hd">Dance / Electronic</div>
+      <div class="li">Disco</div><div class="li">Philly Disco</div><div class="li">House</div>
+      <div class="hd">Urban</div>
+      <div class="li">Ragga Steppers</div><div class="li">Ragga Bounce</div>
+      <div class="hd">My setups</div>
+      <div class="li mut">+ Save current setup</div>
+    </div>
+    <div style="padding:16px 18px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+        <span style="font-size:18px;font-weight:600">Rock</span><span class="mut">Rock / Pop · 110 BPM · straight</span>
+        <span style="margin-left:auto" class="mut">Change</span><span class="seg"><span>Now</span><span class="on">Next bar</span></span>
+      </div>
+      ${aGrid()}
+      <div class="hd" style="margin-top:18px">Live variations</div>
+      <div><span class="chip on">Closed hats  Q</span><span class="chip">Disco  W</span><span class="chip">Open 16ths  E</span><span class="chip">Ride  R</span><span class="chip">Double kick  S</span><span class="chip">Half time  D</span><span class="chip">Four on the floor  F</span><span class="chip">+ 12 more</span></div>
+      <div class="hd">Fills · one tap</div>
+      <div><span class="chip">Rock  C</span><span class="chip">Short  V</span><span class="chip">Tom roll  B</span><span class="chip">Funk  N</span><span class="chip">Drop (hold)  M</span><span class="chip">Wildcard  Y</span></div>
+    </div>
+    <div class="insp">
+      <div class="hd">Selected step</div>
+      <div class="kv"><span>Snare · beat 4</span><span class="mut">step 13</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0">
+        <span class="btn" style="justify-content:center;background:#3b6fe0;border-color:#3b6fe0">Normal</span><span class="btn" style="justify-content:center">Ghost</span>
+        <span class="btn" style="justify-content:center">Rim</span><span class="btn" style="justify-content:center">Cross-stick</span>
+      </div>
+      <div class="kv mut"><span>Velocity</span><span style="color:#e8e8ea">100</span></div><div class="sl"><i style="width:78%"></i></div>
+      <div class="hd" style="margin-top:22px">Groove</div>
+      <div class="kv"><span class="mut">Feel</span><span>Human loose ▾</span></div>
+      <div class="kv mut" style="margin-top:8px"><span>Intensity</span><span style="color:#e8e8ea">100 %</span></div><div class="sl"><i style="width:100%"></i></div>
+      <div class="kv mut" style="margin-top:8px"><span>Dynamics</span><span style="color:#e8e8ea">50 %</span></div><div class="sl"><i style="width:50%"></i></div>
+      <div class="kv mut" style="margin-top:8px"><span>Chaos</span><span style="color:#e8e8ea">0 %</span></div><div class="sl"><i style="width:2%"></i></div>
+      <div class="hd" style="margin-top:22px">Intro / outro</div>
+      <div class="kv"><span class="mut">Intro</span><span>Stick count ▾</span></div>
+      <div class="kv" style="margin-top:6px"><span class="mut">Outro</span><span>Crash and stop ▾</span></div>
+    </div>
+  </div>
+  <div class="bar" style="border-top:1px solid #2c2d31;border-bottom:none;font-size:12px" >
+    <span class="mut">● Ready · MIDI: not connected</span>
+    <span class="mut" style="margin-left:auto">Space Play · C Rock fill · ? All shortcuts</span>
+  </div>`;
+
+/* ---------- A2 ---------- */
+const blocks = [['Intro',1,'#5a6273'],['Rock',4,'#3b6fe0'],['Rock + fill',1,'#5b8def'],['Driving Rock',4,'#7d5be0'],['Rock',4,'#3b6fe0'],['Outro',1,'#5a6273']];
+let x = 0;
+const blk = blocks.map(([n,len,c]) => { const s = `<div style="position:absolute;left:${x*5.2}%;width:${len*5.2 - .4}%;top:0;bottom:0;background:${c};border-radius:6px;padding:6px 8px;overflow:hidden;white-space:nowrap">${n}<div style="font-size:11px;opacity:.7">${len} bar${len>1?"s":""}</div></div>`; x += len; return s; }).join('');
+$('A2').innerHTML = `
+  <div class="bar">
+    <span style="font-weight:600;font-size:14px">GroovyGroova</span>
+    <span style="display:flex;gap:6px;margin-left:10px"><span class="btn pri">▶</span><span class="btn">■</span><span class="btn" style="color:#ff5b5b">●</span></span>
+    <span class="field num" style="font-size:15px">110<span class="mut" style="font-size:11px"> BPM</span></span>
+    <span class="field num mono" style="color:#9a9ba1">bar 07 / 15</span>
+    <span style="margin-left:auto" class="seg"><span>Live</span><span class="on">Song</span></span>
+    <span class="btn">Export ▾</span><span class="btn" style="border:none">⚙</span>
+  </div>
+  <div style="display:grid;grid-template-columns:190px 1fr;min-height:330px">
+    <div class="side">
+      <div class="hd">Song</div>
+      <div class="li on">Thursday rehearsal ▾</div>
+      <div class="hd">Recorded takes</div>
+      <div class="li">⋮⋮ Rock · 4 bars</div><div class="li">⋮⋮ Rock + fill · 1 bar</div><div class="li">⋮⋮ Driving Rock · 4 bars</div><div class="li">⋮⋮ Ragga Bounce · 8 bars</div>
+      <div class="mut" style="margin-top:10px;font-size:12px">Drag a take onto the timeline.</div>
+    </div>
+    <div style="padding:14px 18px">
+      <div style="display:flex;gap:8px;margin-bottom:12px"><span class="btn">⏮</span><span class="btn" style="color:#ff5b5b;border-color:#5a2b2b">● Record pads</span><span class="btn">Count-in: 2 bars ▾</span><span class="btn">● Record audio</span><span class="mut" style="margin-left:auto;align-self:center">Latency 149 ms · Calibrate</span></div>
+      <div class="g16 mono mut" style="grid-template-columns:repeat(19,1fr);font-size:11px;margin-bottom:4px">${Array.from({length:19},(_,i)=>`<span>${i+1}</span>`).join('')}</div>
+      <div style="position:relative;height:56px;margin-bottom:8px">${blk}<div style="position:absolute;left:${6*5.2+2}%;top:-18px;bottom:-60px;width:2px;background:#fff"></div></div>
+      <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin-top:16px">
+        <span class="mut">🎙 Guitar</span><div style="height:34px;background:#2a2b30;border-radius:6px;position:relative;overflow:hidden"><div style="position:absolute;left:10%;width:62%;top:0;bottom:0;background:repeating-linear-gradient(90deg,#4a7f6a 0 2px,transparent 2px 4px);opacity:.8"></div></div>
+        <span class="mut">🎙 Vocals</span><div style="height:34px;background:#2a2b30;border-radius:6px"></div>
+      </div>
+      <div class="mut" style="margin-top:16px;font-size:12px">Click a block to edit it · drag to reorder · ⌘C ⌘V ⌘D · click the ruler to set the start</div>
+    </div>
+  </div>`;
+
+/* ---------- A3 ---------- */
+$('A3').innerHTML = `
+  <div style="display:flex;flex-direction:column;height:100%">
+    <div class="bar" style="padding:14px 14px 10px"><span style="font-weight:600">Rock</span><span class="mut">110 BPM</span><span style="margin-left:auto" class="btn">☰</span></div>
+    <div style="padding:10px 14px;display:flex;gap:8px;align-items:center"><span class="seg"><span class="on">Steps 1–8</span><span>9–16</span></span><span class="mut" style="margin-left:auto">Kit Acoustic</span></div>
+    <div style="padding:0 14px;flex:1">
+      ${TR.map(t => `<div class="trk" style="grid-template-columns:62px 1fr;margin-bottom:6px"><span style="color:#c4c5ca">${t}</span><div class="g16" style="grid-template-columns:repeat(8,1fr);gap:5px">${Array.from({length:8},(_,s)=>{const v=P[t][s];const bg=v?'#3b6fe0':(Math.floor(s/4)%2?'#2d2e33':'#26272b');return `<div class="cell" style="background:${bg}"></div>`}).join('')}</div></div>`).join('')}
+      <div class="hd" style="margin-top:14px">Fills</div>
+      <div><span class="chip">Rock</span><span class="chip">Short</span><span class="chip">Tom roll</span><span class="chip">Drop</span></div>
+    </div>
+    <div style="border-top:1px solid #2c2d31;padding:12px 14px 22px;display:flex;gap:10px;align-items:center">
+      <span class="btn pri" style="padding:10px 22px;font-size:16px">▶</span><span class="btn" style="padding:10px 14px">●</span>
+      <span class="field num" style="margin-left:auto">− 110 +</span><span class="btn">Groove</span>
+    </div>
+  </div>`;
+
+/* ---------- B ---------- */
+const COL = {Kick:'#d9542b',Snare:'#e8b04a',Clap:'#d77ba4','Hi-hat':'#7fb4a8',Ride:'#9a8fd6',Tom:'#e0874a',Crash:'#c9c0b0',Cowbell:'#b49a6a'};
+const knob = (l, r) => `<div class="knob"><div class="k" style="--r:${r}deg"></div>${l}</div>`;
+function bPads(t, play=5, size=54) {
+  return `<div style="display:grid;grid-template-columns:repeat(16,1fr);gap:8px">${steps(s => {
+    const v = P[t][s];
+    return `<div style="display:flex;flex-direction:column;align-items:center;gap:6px">
+      <span class="led ${s===play?'on':''}"></span>
+      <div style="width:100%;aspect-ratio:1;border-radius:7px;background:${v?COL[t]:'#3e3832'};box-shadow:0 3px 0 #1d1a17${v==='g'?';opacity:.55':''}"></div>
+      <span style="font-size:10px;color:${s%4==0?'#efe6d8':'#7a6f62'}">${s+1}</span></div>`;
+  })}</div>`;
+}
+$('B1').innerHTML = `
+  <div style="display:flex;gap:18px;align-items:stretch">
+    <div style="display:flex;flex-direction:column;justify-content:space-between;min-width:150px">
+      <div style="font-size:18px;letter-spacing:.18em">GROOVY<span style="color:#d9542b">·</span>GROOVA</div>
+      <div class="lab">Rhythm composer</div>
+    </div>
+    <div class="lcd" style="min-width:300px">
+      <div style="display:flex;justify-content:space-between"><span>PAT 01  ROCK</span><span>KIT ACOUSTIC</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:20px"><span>110.0 BPM</span><span>1.2.06</span></div>
+      <div style="display:flex;justify-content:space-between"><span>FEEL HUMAN LOOSE</span><span>SWING 50%</span></div>
+    </div>
+    <div class="panel" style="display:flex;gap:20px;align-items:center">
+      ${knob('Tempo',0)}${knob('Swing',-90)}${knob('Feel',60)}${knob('Chaos',-130)}${knob('Volume',40)}
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-left:auto">
+      <div style="display:flex;gap:8px"><span class="hw red" style="padding:12px 20px">▶ PLAY</span><span class="hw" style="padding:12px 16px">■</span><span class="hw" style="padding:12px 16px;color:#ff6a3d">● REC</span></div>
+      <div style="display:flex;gap:8px"><span class="hw sm">LIVE</span><span class="hw sm" style="opacity:.6">SONG</span><span class="hw sm">TAP</span><span class="hw sm">MIDI</span></div>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
+      <span class="lab" style="margin-right:6px">Track</span>
+      ${TR.map(t=>`<span class="hw sm" style="${t==='Snare'?`background:${COL[t]};color:#2a1d05`:''};display:inline-flex;align-items:center;gap:6px"><span style="width:8px;height:8px;border-radius:2px;background:${COL[t]}"></span>${t}</span>`).join('')}
+      <span class="hw sm" style="margin-left:auto">All tracks</span>
+    </div>
+    ${bPads('Snare')}
+    <div style="display:flex;gap:8px;align-items:center;margin-top:16px">
+      <span class="lab" style="margin-right:6px">Hit</span><span class="hw sm amb">Normal</span><span class="hw sm">Ghost</span><span class="hw sm">Rim</span><span class="hw sm">Cross</span>
+      <span class="lab" style="margin:0 6px 0 22px">Change</span><span class="hw sm">Now</span><span class="hw sm amb">Next bar</span>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;margin-top:16px">
+    <div class="panel"><div class="lab" style="margin-bottom:10px">Variations</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${['Closed hats','Disco','Open 16','Ride','Double kick','Half time','4 on floor','Syncopate'].map((n,i)=>`<span class="hw sm" style="${i==0?'outline:2px solid #e8b04a':''}">${n}</span>`).join('')}</div></div>
+    <div class="panel"><div class="lab" style="margin-bottom:10px">Fills</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${['Rock','Short','Tom roll','Funk','Drag','Wildcard'].map(n=>`<span class="hw sm">${n}</span>`).join('')}</div></div>
+    <div class="panel"><div class="lab" style="margin-bottom:10px">Transitions</div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px"><span class="hw sm">Intro</span><span class="hw sm">Outro</span><span class="hw sm red">Drop (hold)</span><span class="hw sm">Relaunch</span></div></div>
+  </div>`;
+
+$('B2').innerHTML = `
+  <div style="display:flex;gap:16px;align-items:center;margin-bottom:16px">
+    <div class="lcd" style="min-width:300px"><div>MIXER  ·  KIT ACOUSTIC</div><div style="font-size:18px">SNARE   VOL 75   PAN C</div></div>
+    <div style="display:flex;gap:8px">${['Acoustic','Electric','Studio','Salam.','808','DMX','Amen','Jazz','Rock'].map((k,i)=>`<span class="hw sm" style="${i==0?'background:#e8b04a;color:#3a2605':''}">${k}</span>`).join('')}</div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:12px">
+    ${[...TR,'Master'].map((t,i)=>`<div class="panel" style="text-align:center;padding:12px 8px;${t==='Master'?'background:#3a2f26':''}">
+      <div style="height:4px;border-radius:2px;background:${COL[t]||'#efe6d8'};margin-bottom:12px"></div>
+      ${knob('Pan',[0,0,-30,30,40,-20,20,10,0][i])}
+      <div style="margin-top:8px">${knob('Tune',[0,10,0,-10,0,30,0,0,0][i])}</div>
+      <div style="height:120px;width:8px;background:#1e1b18;border-radius:4px;margin:12px auto;position:relative"><div style="position:absolute;left:-9px;width:26px;height:12px;border-radius:3px;background:#cfc4b2;bottom:${[80,75,70,72,70,55,40,45,80][i]}%"></div></div>
+      <div style="display:flex;gap:4px;justify-content:center;margin-bottom:8px"><span class="hw sm" style="padding:3px 7px">M</span><span class="hw sm" style="padding:3px 7px">S</span></div>
+      <div style="font-size:11px">${t}</div></div>`).join('')}
+  </div>`;
+
+$('B3').innerHTML = `
+  <div class="lcd" style="font-size:12px"><div style="display:flex;justify-content:space-between"><span>PAT 01 ROCK</span><span>1.2.06</span></div><div style="font-size:18px">110.0 BPM</div><div>SNARE · NORMAL</div></div>
+  <div style="display:flex;justify-content:space-around;margin:14px 0">${knob('Tempo',0)}${knob('Swing',-90)}${knob('Feel',60)}${knob('Vol',40)}</div>
+  <div style="display:flex;gap:6px;overflow:hidden;margin-bottom:12px">${TR.slice(0,5).map(t=>`<span class="hw sm" style="${t==='Snare'?`background:${COL[t]};color:#2a1d05`:''};flex:1;padding:6px 2px">${t}</span>`).join('')}</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">${steps(s=>{const v=P.Snare[s];return `<div style="aspect-ratio:1;border-radius:8px;background:${v?COL.Snare:'#3e3832'};box-shadow:0 3px 0 #1d1a17;position:relative${v==='g'?';opacity:.55':''}"><span style="position:absolute;left:6px;top:4px;font-size:10px;color:${v?'#2a1d05':'#7a6f62'}">${s+1}</span>${s===5?'<span class="led on" style="position:absolute;right:6px;top:6px"></span>':''}</div>`})}</div>
+  <div style="display:flex;gap:8px;margin-top:16px"><span class="hw red" style="flex:2;padding:14px">▶ PLAY</span><span class="hw" style="flex:1;padding:14px;color:#ff6a3d">●</span><span class="hw" style="flex:1;padding:14px">FILL</span></div>`;
+
+/* ---------- C ---------- */
+const miniGrid = (rows, c='#3ddc97', play=5) => rows.map(t=>`<div class="g16" style="gap:3px;margin-bottom:3px">${steps(s=>`<div style="height:10px;border-radius:2px;background:${P[t][s]?c:(Math.floor(s/4)%2?'#222731':'#1b1f26')};${s===play?'outline:1px solid #f1f2f4':''}"></div>`)}</div>`).join('');
+$('C1').innerHTML = `
+  <div style="padding:20px 22px">
+    <div style="display:flex;align-items:center;gap:18px">
+      <div class="play" style="width:78px;height:78px;font-size:30px">▶</div>
+      <div><div style="font-size:30px;font-weight:600;line-height:1.1">Rock</div><div class="mut">Acoustic · Human loose</div></div>
+      <div style="margin-left:24px;text-align:center"><div style="font-size:38px;font-weight:600" class="num">110</div><div class="mut" style="font-size:12px">BPM · tap</div></div>
+      <div style="display:flex;gap:6px;margin-left:24px">${[1,2,3,4].map(b=>`<div style="width:44px;height:44px;border-radius:10px;background:${b==2?'#3ddc97':'#1b1f26'};color:${b==2?'#06301f':'#8b919c'};display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600">${b}</div>`).join('')}</div>
+      <div style="margin-left:auto;text-align:right"><div class="mut" style="font-size:12px">Up next</div><div style="font-size:16px">Driving Rock ›</div></div>
+    </div>
+    <div class="card" style="margin:18px 0">${miniGrid(['Kick','Snare','Hi-hat','Crash'])}</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+      ${[['Closed hats','Variation · Q','#1f3b33',1],['Open 16ths','Variation · E','#1f3b33'],['Double kick','Variation · S','#1f3b33'],['Half time','Variation · D','#1f3b33'],
+         ['Rock fill','1 bar · C','#22325a'],['Tom roll','1 bar · B','#22325a'],['Funk fill','1 bar · N','#22325a'],['Wildcard','surprise · Y','#4a3f16'],
+         ['Intro','stick count','#2a2d35'],['Outro','crash and stop','#2a2d35'],['Relaunch','after a break','#2a2d35'],['Drop','hold · M','#5a2323']]
+        .map(([n,s,c,a])=>`<div class="pad ${a?'armed':''}" style="background:${c};padding:26px 12px;font-size:17px">${n}<small>${s}</small></div>`).join('')}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:16px;align-items:center"><span class="pill on">Next bar</span><span class="pill">Now</span><span class="mut" style="margin-left:auto">Edit grid · Kit · Settings</span></div>
+  </div>`;
+
+$('C2').innerHTML = `
+  <div style="padding:20px 22px;display:grid;grid-template-columns:1fr 320px;gap:20px">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><span style="font-size:22px;font-weight:600">Setlist · Gig on the 31st</span><span class="mut">6 songs · ~28 min</span><span class="pill" style="margin-left:auto">+ Song</span></div>
+      ${[['Rock','110','Acoustic',1],['Driving Rock','160','Rock'],['Philly Disco','120','Studio'],['Ragga Steppers','133','808'],['Afrobeat 1','108','Jazz'],['Noise Rock','128','Rock']]
+        .map(([n,b,k,cur],i)=>`<div class="card" style="display:flex;align-items:center;gap:16px;margin-bottom:8px;${cur?'outline:2px solid #3ddc97':''}">
+          <span class="mut num" style="width:20px">${i+1}</span><span class="mut">⋮⋮</span>
+          <div style="flex:1"><div style="font-size:16px;font-weight:500">${n}</div><div class="mut" style="font-size:12px">${k} · intro stick count · outro crash</div></div>
+          <span class="num" style="font-size:20px">${b}</span><span class="mut" style="font-size:12px">BPM</span>
+          ${cur?'<span class="pill on">Playing</span>':'<span class="pill">Load</span>'}</div>`).join('')}
+    </div>
+    <div class="card">
+      <div class="mut" style="font-size:12px">Selected song</div>
+      <div style="font-size:20px;font-weight:600;margin-bottom:10px">Rock</div>
+      ${miniGrid(['Kick','Snare','Hi-hat'])}
+      <div style="margin-top:14px;line-height:2"><div style="display:flex;justify-content:space-between"><span class="mut">Tempo</span><span>110</span></div><div style="display:flex;justify-content:space-between"><span class="mut">Kit</span><span>Acoustic</span></div><div style="display:flex;justify-content:space-between"><span class="mut">Feel</span><span>Human loose</span></div><div style="display:flex;justify-content:space-between"><span class="mut">End</span><span>Go straight to next</span></div></div>
+    </div>
+  </div>`;
+
+$('C3').innerHTML = `
+  <div style="padding:22px 16px;display:flex;flex-direction:column;height:100%">
+    <div class="mut" style="font-size:12px">Song 1 / 6</div>
+    <div style="font-size:26px;font-weight:600">Rock</div>
+    <div style="display:flex;align-items:center;gap:14px;margin:16px 0">
+      <div class="play" style="width:72px;height:72px;font-size:28px">▶</div>
+      <div><div style="font-size:34px;font-weight:600" class="num">110</div><div class="mut" style="font-size:12px">BPM · tap</div></div>
+      <div style="display:flex;gap:5px;margin-left:auto">${[1,2,3,4].map(b=>`<div style="width:14px;height:14px;border-radius:4px;background:${b==2?'#3ddc97':'#1b1f26'}"></div>`).join('')}</div>
+    </div>
+    <div class="card" style="padding:10px">${miniGrid(['Kick','Snare','Hi-hat'])}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;flex:1">
+      ${[['Rock fill','#22325a'],['Tom roll','#22325a'],['Double kick','#1f3b33'],['Half time','#1f3b33'],['Wildcard','#4a3f16'],['Drop','#5a2323']].map(([n,c])=>`<div class="pad" style="background:${c};display:flex;align-items:center;justify-content:center">${n}</div>`).join('')}
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px"><span class="pill" style="flex:1;text-align:center">Edit</span><span class="pill" style="flex:1;text-align:center">Driving Rock ›</span></div>
+  </div>`;
+
+/* ---------- Téléphone ---------- */
+const tStatus = `<div style="display:flex;justify-content:space-between;padding:12px 22px 0;font-size:12px;color:#c9cdd4"><span>9:41</span><span>▮▮▮ ◔</span></div>`;
+const tPads = (list, h) => list.map(([n,s,c,a])=>`<div class="pad ${a?'armed':''}" style="background:${c};height:${h}px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px">${n}${s?`<small>${s}</small>`:''}</div>`).join('');
+$('T1').innerHTML = tStatus + `
+  <div style="padding:10px 16px 0;display:flex;flex-direction:column;height:calc(100% - 30px)">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="flex:1"><div class="mut" style="font-size:12px">Rock / Pop · Acoustic</div><div style="font-size:24px;font-weight:600;line-height:1.2">Rock ▾</div></div>
+      <span class="pill" style="padding:8px 12px">⚙</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;margin:14px 0 12px">
+      <div class="play" style="width:76px;height:76px;font-size:30px">❚❚</div>
+      <div style="display:flex;align-items:center;gap:6px;background:#1b1f26;border-radius:14px;padding:6px">
+        <span style="width:38px;height:38px;border-radius:10px;background:#262b34;display:flex;align-items:center;justify-content:center;font-size:20px">−</span>
+        <div style="text-align:center;min-width:56px"><div class="num" style="font-size:26px;font-weight:600;line-height:1">110</div><div class="mut" style="font-size:11px">BPM</div></div>
+        <span style="width:38px;height:38px;border-radius:10px;background:#262b34;display:flex;align-items:center;justify-content:center;font-size:20px">+</span>
+      </div>
+      <span class="pill" style="margin-left:auto;padding:10px 12px">Tap</span>
+    </div>
+    <div style="display:flex;gap:5px;margin-bottom:8px">${[1,2,3,4].map(b=>`<div style="flex:1;height:6px;border-radius:3px;background:${b<=2?'#3ddc97':'#1b1f26'}"></div>`).join('')}</div>
+    <div class="card" style="padding:9px 10px">${miniGrid(['Kick','Snare','Hi-hat'])}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">
+      ${tPads([['Closed hats','variation','#1f3b33',1],['Double kick','variation','#1f3b33'],['Rock fill','1 bar','#22325a'],['Tom roll','1 bar','#22325a'],['Wildcard','surprise','#4a3f16'],['Drop','hold','#5a2323']],66)}
+    </div>
+    <div style="display:flex;gap:6px;margin-top:10px;justify-content:center"><span style="width:6px;height:6px;border-radius:3px;background:#f1f2f4"></span><span style="width:6px;height:6px;border-radius:3px;background:#3a3f49"></span><span style="width:6px;height:6px;border-radius:3px;background:#3a3f49"></span></div>
+    <div class="mut" style="font-size:11px;text-align:center;margin-top:4px">Swipe: variations · fills · intro/outro</div>
+    <div style="margin-top:auto;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;font-size:12px" class="mut"><span>☀ Screen kept awake</span><span style="color:#f1f2f4">Edit ✎</span></div>
+  </div>`;
+
+$('T2').innerHTML = tStatus + `
+  <div style="padding:10px 16px;opacity:.35">
+    <div style="font-size:24px;font-weight:600">Rock ▾</div>
+    <div style="display:flex;gap:12px;margin-top:14px"><div class="play" style="width:76px;height:76px;font-size:30px">❚❚</div></div>
+  </div>
+  <div style="position:relative;margin-top:-20px;background:#171a20;border-radius:22px 22px 0 0;padding:10px 16px 0;height:600px">
+    <div style="width:40px;height:5px;border-radius:3px;background:#3a3f49;margin:0 auto 12px"></div>
+    <div style="background:#0f1115;border-radius:12px;padding:10px 12px;color:#8b919c">⌕ Search patterns</div>
+    <div style="display:flex;gap:6px;margin:12px 0;flex-wrap:wrap"><span class="pill on">All</span><span class="pill">Rock / Pop</span><span class="pill">Dance</span><span class="pill">Urban</span><span class="pill">Latin</span><span class="pill">Africa</span></div>
+    <div class="mut" style="font-size:12px;margin:6px 0">Recent</div>
+    ${[['Rock','Rock / Pop','110',1],['Ragga Bounce','Urban','95'],['Philly Disco','Dance','120']].map(([n,g,b,cur])=>`<div style="display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid #22262e"><div style="flex:1"><div style="font-weight:500">${n}</div><div class="mut" style="font-size:12px">${g}</div></div><span class="num mut">${b}</span>${cur?'<span style="color:#3ddc97">●</span>':'<span class="mut">›</span>'}</div>`).join('')}
+    <div class="mut" style="font-size:12px;margin:14px 0 6px">Rock / Pop</div>
+    ${[['Driving Rock','160'],['Noise Rock','128'],['60s Psych Pop','118'],['Shuffle','96']].map(([n,b])=>`<div style="display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid #22262e"><div style="flex:1;font-weight:500">${n}</div><span class="num mut">${b}</span><span class="mut">›</span></div>`).join('')}
+    <div style="display:flex;gap:6px;margin-top:14px"><span class="pill on" style="flex:1;text-align:center">Next bar</span><span class="pill" style="flex:1;text-align:center">Now</span></div>
+  </div>`;
+
+const SN = {4:'n',12:'n',14:'g'};
+$('T3').innerHTML = tStatus + `
+  <div style="padding:10px 16px;display:flex;flex-direction:column;height:calc(100% - 30px)">
+    <div style="display:flex;align-items:center;gap:10px"><span class="pill">‹ Play</span><span style="font-weight:600;font-size:17px">Rock</span><span class="mut" style="margin-left:auto">↶ Undo</span></div>
+    <div style="display:flex;gap:6px;margin:14px 0;overflow:hidden">${['Kick','Snare','Clap','Hi-hat','Ride'].map(t=>`<span class="pill ${t==='Snare'?'on':''}" style="padding:7px 12px;white-space:nowrap">${t}</span>`).join('')}</div>
+    <div style="position:relative">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">${steps(s=>{const v=SN[s];const bg=v==='n'?'#3ddc97':v==='g'?'#3ddc9766':(Math.floor(s/4)%2?'#222731':'#1b1f26');return `<div style="aspect-ratio:1;border-radius:12px;background:${bg};position:relative;${s===5?'box-shadow:inset 0 0 0 2px #f1f2f4':''};${s===14?'outline:2px solid #f1f2f4;outline-offset:2px':''}"><span style="position:absolute;left:8px;top:6px;font-size:11px;color:${v?'#06301f':'#5d636e'}">${s%4==0?'<b>'+(s+1)+'</b>':s+1}</span>${v==='g'?'<span style="position:absolute;right:7px;bottom:5px;font-size:11px;color:#06301f">ghost</span>':''}</div>`})}</div>
+      <div style="position:absolute;right:-4px;top:150px;background:#262b34;border-radius:14px;padding:6px;width:170px;box-shadow:0 10px 30px #000a">
+        ${['Normal','Ghost','Rim','Cross-stick'].map(a=>`<div style="padding:9px 10px;border-radius:9px;${a==='Ghost'?'background:#3ddc97;color:#06301f;font-weight:500':''}">${a}</div>`).join('')}
+        <div style="padding:6px 10px 4px" class="mut"><div style="font-size:11px">Velocity 45</div><div style="height:4px;background:#3a3f49;border-radius:2px;margin-top:5px"><div style="width:45%;height:4px;background:#3ddc97;border-radius:2px"></div></div></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px;display:flex;align-items:center;gap:10px"><span class="mut">Snare volume</span><div style="flex:1;height:4px;background:#3a3f49;border-radius:2px"><div style="width:75%;height:4px;background:#f1f2f4;border-radius:2px"></div></div><span class="pill" style="padding:4px 10px">M</span></div>
+    <div class="mut" style="font-size:12px;text-align:center;margin-top:12px">Rotate your phone to see all tracks ⟳</div>
+    <div style="margin-top:auto;margin-bottom:22px;display:flex;gap:10px;align-items:center"><div class="play" style="width:52px;height:52px;font-size:20px">❚❚</div><span class="num" style="font-size:18px">110</span><span class="mut">BPM</span><span class="pill" style="margin-left:auto">Kit Acoustic</span></div>
+  </div>`;
+
+$('T4').innerHTML = `
+  <div style="display:grid;grid-template-columns:1fr 92px;height:100%">
+    <div style="padding:14px 10px 10px 30px">
+      <div style="display:grid;grid-template-columns:52px 1fr;gap:6px;margin-bottom:4px"><span></span><div class="g16" style="gap:3px">${steps(s=>`<span class="mut num" style="font-size:11px;text-align:center;${s%4==0?'color:#f1f2f4':''}">${s%4==0?s/4+1:''}</span>`)}</div></div>
+      ${TR.map(t=>`<div style="display:grid;grid-template-columns:52px 1fr;gap:6px;align-items:center;margin-bottom:3px"><span style="font-size:12px;color:#c9cdd4">${t}</span><div class="g16" style="gap:3px">${steps(s=>{const v=P[t][s];const bg=v==='g'?'#3ddc9766':v?'#3ddc97':(Math.floor(s/4)%2?'#222731':'#1b1f26');return `<div style="height:30px;border-radius:5px;background:${bg};${s===5?'box-shadow:inset 0 0 0 1px #f1f2f4':''}"></div>`})}</div></div>`).join('')}
+    </div>
+    <div style="background:#171a20;display:flex;flex-direction:column;align-items:center;gap:10px;padding:16px 8px">
+      <div class="play" style="width:56px;height:56px;font-size:22px">❚❚</div>
+      <div style="text-align:center"><div class="num" style="font-size:22px;font-weight:600">110</div><div class="mut" style="font-size:11px">BPM</div></div>
+      <span class="pill" style="padding:6px 10px">Rock ▾</span>
+      <span class="pill" style="padding:6px 10px">Fill</span>
+      <span class="pill" style="padding:6px 10px;margin-top:auto">↻</span>
+    </div>
+  </div>`;
+
+$('T5').innerHTML = tStatus + `
+  <div style="padding:30px 20px;display:flex;flex-direction:column;height:calc(100% - 30px)">
+    <div style="font-size:15px;letter-spacing:.14em">GROOVY<span style="color:#3ddc97">·</span>GROOVA</div>
+    <div style="font-size:26px;font-weight:600;line-height:1.2;margin:28px 0 8px">A drummer in your pocket</div>
+    <div class="mut">40 grooves, fills on demand, at your tempo.</div>
+    <div class="card" style="margin-top:26px">
+      <div style="font-weight:500">Pick your first kit</div>
+      <div class="mut" style="font-size:12px;margin-bottom:10px">Other kits download when you need them.</div>
+      ${[['Acoustic','1.4 MB',1],['808','0.9 MB'],['Jazz','1.6 MB']].map(([k,w,on])=>`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #22262e"><span style="width:18px;height:18px;border-radius:50%;border:2px solid ${on?'#3ddc97':'#3a3f49'};display:flex;align-items:center;justify-content:center">${on?'<span style="width:8px;height:8px;border-radius:50%;background:#3ddc97"></span>':''}</span><span style="flex:1">${k}</span><span class="mut" style="font-size:12px">${w}</span></div>`).join('')}
+    </div>
+    <div class="card" style="margin-top:12px;display:flex;gap:10px;align-items:flex-start"><span style="font-size:18px">🔕</span><div><div style="font-weight:500">No sound?</div><div class="mut" style="font-size:12px">Check the silent switch on the side of your iPhone.</div></div></div>
+    <div style="margin-top:auto;margin-bottom:18px">
+      <div style="background:#3ddc97;color:#06301f;border-radius:14px;padding:14px;text-align:center;font-weight:600">Get started</div>
+      <div class="mut" style="text-align:center;font-size:12px;margin-top:10px">Add to Home Screen to play offline</div>
+    </div>
+  </div>`;
+
+$('T6').innerHTML = tStatus + `
+  <div style="padding:10px 16px;display:flex;flex-direction:column;height:calc(100% - 30px)">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px"><span class="pill">‹</span><span style="font-weight:600;font-size:17px">Settings</span></div>
+    <div class="mut" style="font-size:12px;margin-bottom:6px">Kit</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${['Acoustic','Electric','Studio','808','DMX','Jazz'].map((k,i)=>`<div class="pill ${i==0?'on':''}" style="text-align:center;padding:10px 4px">${k}${i>2&&i!=3?' <span style="font-size:11px">↓</span>':''}</div>`).join('')}</div>
+    <div class="mut" style="font-size:12px;margin:16px 0 6px">Groove</div>
+    <div class="card" style="line-height:2.3">
+      <div style="display:flex;justify-content:space-between"><span>Feel</span><span class="mut">Human loose ›</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span>Swing</span><div style="width:140px;height:4px;background:#3a3f49;border-radius:2px"><div style="width:10%;height:4px;background:#3ddc97;border-radius:2px"></div></div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span>Dynamics</span><div style="width:140px;height:4px;background:#3a3f49;border-radius:2px"><div style="width:50%;height:4px;background:#3ddc97;border-radius:2px"></div></div></div>
+    </div>
+    <div class="mut" style="font-size:12px;margin:16px 0 6px">Sync</div>
+    <div class="card">
+      <div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px">🎧</span><div style="flex:1"><div style="font-weight:500">AirPods detected</div><div class="mut" style="font-size:12px">Estimated latency 180 ms</div></div></div>
+      <div style="background:#262b34;border-radius:10px;padding:10px;text-align:center;margin-top:10px">Calibrate by tapping the beat</div>
+    </div>
+    <div class="card" style="margin-top:12px;line-height:2.3">
+      <div style="display:flex;justify-content:space-between"><span>Count-in before Play</span><span class="mut">1 bar ›</span></div>
+      <div style="display:flex;justify-content:space-between"><span>Keep screen awake</span><span style="color:#3ddc97">●  On</span></div>
+    </div>
+  </div>`;
+
+/* ---------- Hybride ---------- */
+const hk = (l,r,ind) => `<div class="kn"><div class="k" style="--r:${r}deg;--ind:${ind}"></div>${l}</div>`;
+const hKnobs = (ind) => `<div class="knobs">${hk('Tempo',0,ind)}${hk('Swing',-90,ind)}${hk('Feel',60,ind)}${hk('Chaos',-130,ind)}${hk('Volume',40,ind)}</div>`;
+const hLcd = (cls) => `<div class="lcd ${cls}">
+  <div style="display:flex;justify-content:space-between"><span>PAT 01 ROCK</span><span>KIT ACOUSTIC</span></div>
+  <div style="display:flex;justify-content:space-between" class="big"><span>110.0 BPM</span><span>1.2.06</span></div>
+  <div style="display:flex;justify-content:space-between"><span>FEEL HUMAN LOOSE</span><span>SWING 50%</span></div></div>`;
+const hHeader = (cls, ind) => `<div class="bar" style="gap:16px;padding:12px 16px">
+  <div><div style="font-weight:600;font-size:14px">GroovyGroova</div><div class="mut" style="font-size:11px">Live drum sequencer</div></div>
+  <span style="display:flex;gap:6px;margin-left:6px"><span class="btn pri" style="padding:9px 14px">▶</span><span class="btn" style="padding:9px 12px">■</span><span class="btn" style="padding:9px 12px;color:#ff5b5b">●</span></span>
+  ${hLcd(cls)}${hKnobs(ind)}
+  <div style="margin-left:auto;display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="seg"><span class="on">Live</span><span>Song</span></span><span style="display:flex;gap:6px"><span class="btn">Export ▾</span><span class="btn">⚙</span></span></div>
+</div>`;
+function hybrid(id, cls, ind) {
+  const el = $(id); el.innerHTML = $('A1').innerHTML;
+  const oldBar = el.querySelector('.bar'); const tmp = document.createElement('div'); tmp.innerHTML = hHeader(cls, ind);
+  el.replaceChild(tmp.firstElementChild, oldBar);
+}
+hybrid('H1','dark','#8fb4ff');
+const fader = (l, v, n, c) => `<div class="fd"><span>${l}</span><div class="seg12" style="--c:${c||'#3b6fe0'}">${Array.from({length:12},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div><b>${v}</b></div>`;
+const hFaders = () => `<div class="knobs" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;padding:9px 14px;min-width:380px">${fader('Tempo','110',5)}${fader('Swing','50%',1)}${fader('Feel','100%',12)}${fader('Chaos','0%',0)}${fader('Volume','80',10)}${fader('Dyn.','50%',6)}</div>`;
+hybrid('H2','ice','#e8e8ea');
+(() => { const k = $('H2').querySelector('.knobs'); const t = document.createElement('div'); t.innerHTML = hFaders(); k.replaceWith(t.firstElementChild); })();
+$('H3').innerHTML = $('A3').innerHTML;
+(() => { const b = $('H3').querySelector('.bar'); const d = document.createElement('div'); d.style.cssText='padding:14px 14px 6px';
+  d.innerHTML = `<div class="lcd dark" style="min-width:0;font-size:11px"><div style="display:flex;justify-content:space-between"><span>PAT 01 ROCK</span><span>ACOUSTIC</span></div><div style="display:flex;justify-content:space-between" class="big"><span>110.0 BPM</span><span>1.2.06</span></div></div>
+  <div class="knobs" style="display:grid;gap:8px;margin-top:8px;padding:10px 12px">${fader('Tempo','110',5)}${fader('Swing','50%',1)}${fader('Feel','100%',12)}</div>`;
+  b.replaceWith(d);
+  const tr = $('H3').querySelector('.field'); if (tr) tr.remove();
+})();
+</script>
+</body>
+</html>
