@@ -401,7 +401,7 @@ I O            intro / outro
 
 ## 4. What exists, feature by feature
 
-- **V2 interface (branch `ui-redesign`, 2026-12-26).** Chosen by Gaël from the
+- **V2 interface (v1.4.0, 2026-12-26).** Chosen by Gaël from the
   mockups in `design/ui-directions.html` (variant "H2"): the Studio palette
   (neutral greys, one blue accent, sans-serif, no text under 11 px) with an
   LCD and segment faders from the "Instrument" direction. One screen, no
@@ -530,7 +530,8 @@ from the repo as `text/plain` — the raw link displays 10 MB of source instead 
 downloading. The release asset is served with `Content-Disposition: attachment`.
 
 ```
-v1.3.4 -> main @ 2026-12-24   latest (Ragga Bounce)
+v1.4.0 -> main @ 2026-12-26   latest (new interface: LCD, segment faders, one screen)
+v1.3.4 -> 789d9cc             (Ragga Bounce)
 v1.3.3 -> cb65421             (Ragga Steppers)
 v1.3.2 -> 544a7fe             (Driving Rock, Philly Disco; both Afrobeats in Africa)
 v1.3.1 -> 437cc0d             (13 new patterns: Africa, Tuareg, Noise Rock, 60s Psych Pop)
@@ -548,7 +549,7 @@ latest release asset into `index.html`. The files there belong to gael:gael
 
 The token in `~/.ggb-release-token` was also used, at Gaël's request, as a
 one-shot git credential helper for `git push` (never written to the remote
-URL or the git config). It still works as of v1.3.4.
+URL or the git config). It still works as of v1.4.0.
 
 Publishing needs a fine-grained token (Contents: read and write, that repo
 only) that **Gaël creates**; there is no `gh` CLI and no stored credential. The
