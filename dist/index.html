@@ -1767,6 +1767,8 @@
   .lib-banks .bank-row select { font-size: 12px; flex: 1; width: 100%; }
   .lib-banks .bank-btn { width: 100%; }
   .lib-banks .bank-icon.slot-hidden { display: none; }
+  .lib-banks #bank-name, .lib-banks #take-name { flex: 1; min-width: 0; width: auto; }
+  .lib-banks .bank-row { min-width: 0; }
 
   /* ---------- center ---------- */
   .center { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--bg-2); }
@@ -1775,7 +1777,22 @@
   #pat-title { font-size: 18px; font-weight: 600; white-space: nowrap; }
   #pat-meta { color: var(--ink-faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ch-lbl { color: var(--ink-faint); font-size: 12px; }
-  .pattern-status { font-size: 12px; color: var(--accent-hi); letter-spacing: 0; }
+  .pattern-status { font-size: 12px; color: var(--accent-hi); letter-spacing: 0; text-transform: none; min-height: 0; padding: 0; white-space: nowrap; }
+  .pattern-status.queued { color: var(--accent-2); }
+  .countdown-number { font-family: var(--mono); color: rgba(91,141,239,.5); text-shadow: none; }
+  body.view-song .track-insp, body.view-song #clear-btn { display: none; }
+  .toast {
+    position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 70;
+    display: flex; align-items: center; gap: 14px; background: #2a2b30; border: 1px solid var(--line-2);
+    border-radius: 10px; padding: 9px 12px 9px 16px; font-size: 13px; box-shadow: 0 12px 30px rgba(0,0,0,.5);
+  }
+  .toast[hidden] { display: none; }
+  .toast button { background: none; border: none; color: var(--accent-hi); font-size: 13px; font-weight: 600; cursor: pointer; padding: 2px 4px; }
+  .at-head { background: var(--bg-3); border-color: var(--line); border-radius: 6px 0 0 6px; }
+  .at-name { background: var(--bg); border-color: var(--line-2); border-radius: 4px; }
+  .at-btn { background: var(--bg); border-radius: 4px; }
+  .at-head input[type=range] { accent-color: var(--accent); }
+  .at-meter { background: var(--bg); border-color: var(--line); }
   .switch-mode { display: inline-flex; gap: 0; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
   .sw-btn {
     background: transparent; border: none; color: var(--ink-dim); font-size: 12px; letter-spacing: 0;
@@ -1868,7 +1885,11 @@
   .pad.fill-btn { border-style: solid; border-color: #34466d; }
   .pad.fill-btn:active { border-color: var(--accent-hi); color: #fff; }
   .pad.momentary { border-color: #6a2b2b; }
-  .pad.momentary.active { border-color: var(--red); color: #fff; background: rgba(255,91,91,.18); }
+  .pad.momentary.active, .pad.momentary.holding { border-color: var(--red); color: #fff; background: rgba(255,91,91,.22); }
+  .pad.fill-btn.queued { border-color: var(--accent-hi); color: #fff; animation: pulse .5s ease-in-out infinite; }
+  .pad.fill-btn.firing { border-color: var(--accent-hi); color: #fff; background: rgba(59,111,224,.3); }
+  .rec-status.recording .rec-dot { background: var(--red); animation: pulse 1.2s ease-in-out infinite; }
+  .rec-status.has-data .rec-dot { background: var(--green); }
   .pad.wildcard { border-color: #5a4a1c; }
   .song-list { flex-direction: row; flex-wrap: wrap; gap: 8px; }
   .song-row { gap: 5px; align-items: center; }
@@ -10385,6 +10406,35 @@ if (window.CUSTOM_SAMPLES || window.CUSTOM_SAMPLE_KITS) {
     if (document.body.classList.contains('show-inspector') && !e.target.closest('.side-panel, #insp-toggle, .lcd')) document.body.classList.remove('show-inspector');
   });
 
+  // The song view is drawn before it is shown, so its timeline measured a
+  // hidden box; draw it again once it is on screen.
+  let wasSong = document.body.classList.contains('view-song');
+  new MutationObserver(() => {
+    const isSong = document.body.classList.contains('view-song');
+    if (isSong && !wasSong && typeof arrRender === 'function') requestAnimationFrame(() => arrRender());
+    wasSong = isSong;
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  // ---------- Clear can be undone ----------
+  const toast = document.createElement('div');
+  toast.className = 'toast'; toast.hidden = true;
+  document.body.appendChild(toast);
+  let toastTimer = null;
+  const showToast = (text, action, fn) => {
+    toast.innerHTML = `<span>${text}</span>` + (action ? `<button type="button">${action}</button>` : '');
+    toast.hidden = false;
+    if (action) toast.querySelector('button').onclick = () => { fn(); toast.hidden = true; };
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast.hidden = true; }, 6000);
+  };
+  $('clear-btn').addEventListener('click', () => {
+    const before = JSON.parse(JSON.stringify(state.pattern));
+    setTimeout(() => showToast('Grid cleared', 'Undo', () => {
+      TRACKS.forEach(t => { state.pattern[t.id] = before[t.id]; });
+      document.querySelectorAll('#sequencer .step').forEach(el => renderStep(el, el.dataset.track, +el.dataset.step));
+      TRACKS.forEach(t => updateArtIndicators(t.id));
+    }), 0);
+  }, true);
+
   // ---------- LCD ----------
   const L = { pat: $('lcd-pat'), kit: $('lcd-kit'), main: $('lcd-main'), pos: $('lcd-pos'), feel: $('lcd-feel'), swing: $('lcd-swing') };
   const lcd = $('lcd');
@@ -10400,27 +10450,47 @@ if (window.CUSTOM_SAMPLES || window.CUSTOM_SAMPLE_KITS) {
   let shownPat = null;
   const tick = () => {
     faders.forEach(r => r());
-    const opt = dd.selectedOptions[0];
+    // What is playing, not what the dropdown says: a change asked for while
+    // playing waits for the next bar.
+    const cur = state.currentPattern || dd.value;
+    const opt = [...dd.options].find(o => o.value === cur);
     const name = opt ? opt.textContent.trim() : '';
     const idx = [...dd.options].indexOf(opt) + 1;
-    setText(L.pat, `PAT ${String(idx).padStart(2, '0')} ${name}`);
+    const q = state.queuedPattern && PATTERNS[state.queuedPattern];
+    const songView = document.body.classList.contains('view-song');
+    if (songView) {
+      const so = $('arr-song').selectedOptions[0];
+      setText(L.pat, 'SONG ' + (so && so.value ? so.textContent.trim() : '—'));
+    } else setText(L.pat, `PAT ${String(idx).padStart(2, '0')} ${name}${q ? ' › ' + q.name : ''}`);
     const kb = document.querySelector('.kit-btn.active');
     setText(L.kit, 'KIT ' + (kb ? (KITS[kb.dataset.kit] || kb.textContent.replace(/\.$/, '')) : ''));
     const now = performance.now();
     setText(L.main, now < lcdMsg.until ? lcdMsg.text : `${state.bpm} BPM`);
     lcd.classList.toggle('flash', now < lcdMsg.until);
-    setText(L.pos, `BAR ${$('bar-display').textContent} · ${$('step-display').textContent}`);
+    if (songView) {
+      const m = ($('arr-pos').textContent || '').match(/bar (\d+) · beat (\d+)/);
+      setText(L.pos, m ? `BAR ${m[1].padStart(2, '0')} · ${m[2]}` : 'BAR 01 · 1');
+    } else setText(L.pos, `BAR ${$('bar-display').textContent} · ${$('step-display').textContent}`);
     const fo = $('feel-dropdown').selectedOptions[0];
     setText(L.feel, 'FEEL ' + (fo ? fo.textContent.trim() : ''));
     setText(L.swing, `SWING ${state.swing}%${state.swing > 50 ? (state.swingRes === 8 ? ' 1/8' : ' 1/16') : ''}`);
-    if (dd.value !== shownPat) {
-      shownPat = dd.value;
-      list.querySelectorAll('.pl-item').forEach(b => b.classList.toggle('on', b.dataset.id === shownPat));
+    const fillKey = state.activeFill ? Object.keys(FILLS).find(k => FILLS[k] === state.activeFill) : null;
+    document.querySelectorAll('.pad.fill-btn').forEach(b => {
+      b.classList.toggle('queued', b.dataset.fill === state.queuedFill);
+      b.classList.toggle('firing', b.dataset.fill === fillKey);
+    });
+    const qKey = state.queuedPattern || '';
+    if (cur + '|' + qKey !== shownPat) {
+      shownPat = cur + '|' + qKey;
+      list.querySelectorAll('.pl-item').forEach(b => {
+        b.classList.toggle('on', b.dataset.id === cur);
+        b.classList.toggle('queued', b.dataset.id === qKey);
+      });
       const on = list.querySelector('.pl-item.on');
       if (on && document.activeElement !== search) on.scrollIntoView({ block: 'nearest' });
       setText($('pat-title'), name);
-      const bpm = bpmOf(shownPat);
-      setText($('pat-meta'), [groupOf(shownPat), bpm && bpm + ' BPM'].filter(Boolean).join(' · '));
+      const bpm = bpmOf(cur);
+      setText($('pat-meta'), [groupOf(cur), bpm && 'written at ' + bpm + ' BPM'].filter(Boolean).join(' · '));
     }
     requestAnimationFrame(tick);
   };
